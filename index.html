@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>同人企划管理工具</title>
+    <style>
+        * {margin:0;padding:0;box-sizing:border-box;font-family: "微软雅黑", sans-serif;}
+        body {background: #fafafa;}
+        
+        /* 首页 */
+        #homePage {width: 100vw;height: 100vh;padding: 20px;position: relative;}
+        .home-tip {position: absolute;bottom: 30px;left: 30px;font-size: 18px;color: #666;}
+        .add-btn {position: absolute;top: 20px;left: 20px;width: 55px;height: 55px;border-radius: 50%;background: #e91e63;color: white;font-size: 32px;border: none;cursor: pointer;box-shadow: 0 3px 10px rgba(0,0,0,0.2);}
+        .preview-container {margin-top: 80px;display: flex;gap: 25px;flex-wrap: wrap;padding: 0 30px;}
+        .project-preview {width: 300px;padding: 25px;background: white;border-radius: 15px;box-shadow: 0 2px 10px rgba(0,0,0,0.1);cursor: pointer;transition: 0.3s;}
+        .project-preview:hover {transform: translateY(-5px);}
+        .empty-tip {margin-top: 100px;text-align: center;font-size: 22px;color: #999;}
+        
+        /* 新建企划页面 */
+        #createPage {max-width: 600px;margin: 80px auto;padding: 40px;background: white;border-radius: 15px;display: none;box-shadow: 0 3px 15px rgba(0,0,0,0.1);}
+        .form-group {margin-bottom: 25px;}
+        .form-group label {display: block;margin-bottom: 10px;font-weight: bold;color: #333;}
+        .form-group input {width: 100%;padding: 12px;border: 1px solid #eee;border-radius: 8px;font-size: 14px;}
+        .confirm-btn {width: 100%;padding: 14px;background: #e91e63;color: white;border: none;border-radius: 8px;font-size: 16px;cursor: pointer;}
+        
+        /* 主菜单页面 */
+        #menuPage {display: none;max-width: 800px;margin: 60px auto;text-align: center;}
+        .menu-title {color: #e91e63;margin-bottom: 40px;font-size: 24px;}
+        .menu-buttons {display: flex;flex-direction: column;gap: 18px;align-items: center;}
+        .menu-item {width: 330px;padding: 18px;background: white;border: 2px solid #e91e63;border-radius: 12px;font-size: 16px;cursor: pointer;transition: 0.2s;}
+        .menu-item:hover {background: #e91e63;color: white;}
+        
+        /* 通用板块页面 */
+        .section-page {display: none;max-width: 750px;margin: 40px auto;padding: 35px;background: white;border-radius: 15px;box-shadow: 0 2px 10px rgba(0,0,0,0.1);}
+        .section-title {text-align: center;color: #e91e63;margin-bottom: 25px;}
+        .preview-box {background: #f5f5f5;padding: 20px;border-radius: 10px;margin-bottom: 25px;line-height: 1.8;font-size: 14px;}
+        .grid-form {display: grid;grid-template-columns: 1fr 1fr;gap: 20px;margin-bottom: 25px;}
+        select, input {width: 100%;padding: 10px;border: 1px solid #eee;border-radius: 6px;font-size: 14px;}
+        .file-group {grid-column: 1/-1;}
+        .download-link {color: #2196f3;margin-left: 10px;cursor: pointer;text-decoration: underline;}
+        .btn-group {display: flex;gap: 15px;justify-content: center;}
+        .back-btn {padding: 10px 25px;background: #666;color: white;border: none;border-radius: 8px;cursor: pointer;}
+        .save-btn {padding: 10px 25px;background: #e91e63;color: white;border: none;border-radius: 8px;cursor: pointer;}
+
+        /* 企划总览单 */
+        #totalPage {display: none;max-width: 900px;margin: 40px auto;padding: 40px;background: white;border-radius: 15px;box-shadow: 0 3px 15px rgba(0,0,0,0.1);}
+        .total-title {text-align: center;color: #e91e63;margin-bottom: 30px;font-size: 26px;}
+        .total-card {border: 1px solid #eee;border-radius: 12px;padding: 25px;margin-bottom: 20px;line-height: 2;}
+        .total-card h3 {color: #333;border-bottom: 2px solid #e91e63;padding-bottom: 10px;margin-bottom: 15px;}
+        
+        /* 弹窗样式 */
+        .mask {display: none;position: fixed;top: 0;left: 0;width: 100vw;height: 100vh;background: rgba(0,0,0,0.5);z-index: 99;}
+        .modal {display: none;position: fixed;top: 50%;left: 50%;transform: translate(-50%,-50%);background: white;padding: 40px;border-radius: 15px;z-index: 100;width: 520px;}
+    </style>
+</head>
+<body>
+
+<!-- 1. 首页 -->
+<div id="homePage">
+    <button class="add-btn" onclick="goToCreate()">+</button>
+    <div class="home-tip">开始你的企划创作吧</div>
+    <div class="preview-container" id="previewContainer"></div>
+    <div class="empty-tip" id="emptyTip">暂无保存企划</div>
+</div>
+
+<!-- 2. 新建企划页面 -->
+<div id="createPage">
+    <h2 style="text-align:center; margin-bottom:30px;">新建同人企划</h2>
+    <div class="form-group">
+        <label>企划名称</label>
+        <input id="projectName" placeholder="请输入企划名称">
+    </div>
+    <div class="form-group">
+        <label>主催CN</label>
+        <input id="sponsorName" placeholder="请输入你的圈名">
+    </div>
+    <div class="form-group">
+        <label>CP/角色</label>
+        <input id="cpName" placeholder="请输入作品CP/角色">
+    </div>
+    <button class="confirm-btn" onclick="createProject()">确认创建</button>
+</div>
+
+<!-- 3. 主菜单页面 -->
+<div id="menuPage">
+    <h2 class="menu-title" id="menuTitle"></h2>
+    <div class="menu-buttons">
+        <button class="menu-item" onclick="openSection('artist')">画师信息</button>
+        <button class="menu-item" onclick="openSection('designer')">美工信息</button>
+        <button class="menu-item" onclick="openSection('product')">制品信息</button>
+        <button class="menu-item" onclick="openSection('factory')">厂家信息</button>
+        <button class="menu-item" onclick="openTotal()">企划总览单</button>
+        <button class="menu-item" onclick="backToHome()">返回首页</button>
+    </div>
+</div>
+
+<!-- 4. 画师信息页面 -->
+<div class="section-page" id="artistPage">
+    <h3 class="section-title">画师信息（预览+修改）</h3>
+    <div class="preview-box" id="artistPreview">请填写画师信息</div>
+    <div class="grid-form">
+        <div><label>预选画师</label><input id="artistPick"></div>
+        <div><label>画师平台ID</label><input id="artistId"></div>
+        <div><label>约稿平台</label><select id="artistPlatform"><option>线下</option><option>mhs</option><option>画加</option></select></div>
+        <div><label>稿件进度</label><select id="artistProgress"><option>未邀约</option><option>已邀约</option><option>已接单</option><option>已交稿</option></select></div>
+        <div><label>稿价</label><input id="artistPrice"></div>
+    </div>
+    <div class="btn-group">
+        <button class="back-btn" onclick="backToMenu()">返回</button>
+        <button class="save-btn" onclick="saveArtist()">保存并返回</button>
+    </div>
+</div>
+
+<!-- 5. 美工信息页面 -->
+<div class="section-page" id="designerPage">
+    <h3 class="section-title">美工信息（预览+修改）</h3>
+    <div class="preview-box" id="designerPreview">请填写美工信息</div>
+    <div class="grid-form">
+        <div><label>预选美工</label><input id="designerPick"></div>
+        <div><label>美工平台ID</label><input id="designerId"></div>
+        <div><label>约稿平台</label><select id="designerPlatform"><option>线下</option><option>mhs</option><option>画加</option></select></div>
+        <div><label>制作进度</label><select id="designerProgress"><option>未邀约</option><option>已邀约</option><option>已接单</option><option>已交稿</option></select></div>
+        <div><label>稿价</label><input id="designerPrice"></div>
+    </div>
+    <div class="btn-group">
+        <button class="back-btn" onclick="backToMenu()">返回</button>
+        <button class="save-btn" onclick="saveDesigner()">保存并返回</button>
+    </div>
+</div>
+
+<!-- 6. 制品信息页面 -->
+<div class="section-page" id="productPage">
+    <h3 class="section-title">制品信息（预览+修改）</h3>
+    <button class="save-btn" style="width:auto; margin-bottom:20px;" onclick="openAddProduct()">添加新制品</button>
+    <div class="preview-box" id="productPreview">暂无制品</div>
+    <div class="btn-group">
+        <button class="back-btn" onclick="backToMenu()">返回</button>
+    </div>
+</div>
+
+<!-- 7. 厂家信息页面 -->
+<div class="section-page" id="factoryPage">
+    <h3 class="section-title">厂家信息（按制品自动生成）</h3>
+    <div class="preview-box" id="factoryPreview">请先添加制品</div>
+    <div id="factoryButtonContainer" style="margin:20px 0; text-align:center;"></div>
+    <div class="btn-group">
+        <button class="back-btn" onclick="backToMenu()">返回</button>
+    </div>
+</div>
+
+<!-- 8. 企划总览单 -->
+<div id="totalPage">
+    <h2 class="total-title">同人企划完整信息单</h2>
+    <div id="totalContent"></div>
+    <div class="btn-group" style="margin-top:30px;">
+        <button class="back-btn" onclick="backToMenu()">返回修改</button>
+    </div>
+</div>
+
+<!-- 弹窗 -->
+<div class="mask" id="mask"></div>
+<div class="modal" id="productModal">
+    <h3 style="margin-bottom:25px; text-align:center;">添加制品</h3>
+    <div class="form-group"><label>制品种类</label><input id="productType"></div>
+    <div class="form-group"><label>制品工艺</label><input id="productCraft"></div>
+    <button class="confirm-btn" onclick="saveNewProduct()">确认添加</button>
+</div>
+<div class="modal" id="factoryModal">
+    <h3 style="margin-bottom:25px; text-align:center;" id="factoryModalTitle"></h3>
+    <div class="form-group"><label>厂家名称</label><input id="factoryName"></div>
+    <div class="form-group"><label>下印时间</label><input id="printTime"></div>
+    <div class="form-group"><label>印刷数量</label><input id="printNum"></div>
+    <div class="form-group"><label>印刷报价</label><input id="printPrice"></div>
+    <div class="form-group"><label>备注（工期/工艺）</label><input id="printRemark"></div>
+    <button class="confirm-btn" onclick="saveFactoryData()">保存厂家信息</button>
+</div>
+
+<script>
+    let projectList = JSON.parse(localStorage.getItem("tongrenProjects")) || [];
+    let currentIndex = null;
+
+    // 首页
+    window.onload = renderHomePage;
+    function renderHomePage() {
+        const container = document.getElementById("previewContainer");
+        const emptyTip = document.getElementById("emptyTip");
+        container.innerHTML = "";
+        if (projectList.length === 0) { emptyTip.style.display = "block"; return; }
+        emptyTip.style.display = "none";
+        projectList.forEach((project, index) => {
+            const card = document.createElement("div");
+            card.className = "project-preview";
+            card.innerHTML = `<h3>${project.base.name}</h3><p>主催：${project.base.sponsor}</p><p>CP：${project.base.cp}</p><p style="color:#e91e63;margin-top:10px;">点击编辑/查看总单</p>`;
+            card.onclick = () => openEditProject(index);
+            container.appendChild(card);
+        });
+    }
+
+    // 页面切换
+    function goToCreate() {document.getElementById("homePage").style.display="none";document.getElementById("createPage").style.display="block";}
+    function backToHome() {document.getElementById("menuPage").style.display="none";document.querySelectorAll(".section-page").forEach(p=>p.style.display="none");document.getElementById("totalPage").style.display="none";document.getElementById("homePage").style.display="block";renderHomePage();}
+    function openEditProject(index) {currentIndex=index;loadAllData();document.getElementById("homePage").style.display="none";document.getElementById("menuPage").style.display="block";document.getElementById("menuTitle").innerText=projectList[currentIndex].base.name;}
+    function openSection(type) {document.getElementById("menuPage").style.display="none";document.getElementById(type+"Page").style.display="block";if(type==="product")renderProductPreview();if(type==="factory")renderFactoryButtons();}
+    function backToMenu() {document.querySelectorAll(".section-page,.modal,#totalPage").forEach(p=>p.style.display="none");document.getElementById("menuPage").style.display="block";}
+
+    // 创建企划
+    function createProject() {
+        const name=document.getElementById("projectName").value,sponsor=document.getElementById("sponsorName").value,cp=document.getElementById("cpName").value;
+        if(!name||!sponsor||!cp){alert("请填写完整！");return;}
+        projectList.push({base:{name,sponsor,cp},artist:{},designer:{},products:[],factory:{}});
+        localStorage.setItem("tongrenProjects",JSON.stringify(projectList));
+        currentIndex=projectList.length-1;
+        document.getElementById("createPage").style.display="none";document.getElementById("menuPage").style.display="block";document.getElementById("menuTitle").innerText=name;
+    }
+
+    // 画师/美工保存
+    function saveArtist() {
+        projectList[currentIndex].artist={pick:document.getElementById("artistPick").value,id:document.getElementById("artistId").value,platform:document.getElementById("artistPlatform").value,progress:document.getElementById("artistProgress").value,price:document.getElementById("artistPrice").value};
+        localStorage.setItem("tongrenProjects",JSON.stringify(projectList));renderArtistPreview();backToMenu();
+    }
+    function saveDesigner() {
+        projectList[currentIndex].designer={pick:document.getElementById("designerPick").value,id:document.getElementById("designerId").value,platform:document.getElementById("designerPlatform").value,progress:document.getElementById("designerProgress").value,price:document.getElementById("designerPrice").value};
+        localStorage.setItem("tongrenProjects",JSON.stringify(projectList));renderDesignerPreview();backToMenu();
+    }
+    function renderArtistPreview(){const d=projectList[currentIndex].artist;document.getElementById("artistPreview").innerHTML=`画师：${d.pick||'-'} | ID：${d.id||'-'}<br>平台：${d.platform||'-'} | 进度：${d.progress||'-'} | 价格：${d.price||'-'}`;}
+    function renderDesignerPreview(){const d=projectList[currentIndex].designer;document.getElementById("designerPreview").innerHTML=`美工：${d.pick||'-'} | ID：${d.id||'-'}<br>平台：${d.platform||'-'} | 进度：${d.progress||'-'} | 价格：${d.price||'-'}`;}
+
+    // 制品管理
+    function openAddProduct(){document.getElementById("mask").style.display="block";document.getElementById("productModal").style.display="block";}
+    function saveNewProduct(){const type=document.getElementById("productType").value,craft=document.getElementById("productCraft").value;if(!type||!craft){alert("填写完整！");return;}
+    projectList[currentIndex].products.push({type,craft,status:"确定制品"});localStorage.setItem("tongrenProjects",JSON.stringify(projectList));
+    document.getElementById("mask").style.display="none";document.getElementById("productModal").style.display="none";renderProductPreview();}
+    function renderProductPreview(){const list=projectList[currentIndex].products;let html="";list.forEach(item=>{html+=`${item.type} | 工艺：${item.craft} | 状态：${item.status}<br>`;});document.getElementById("productPreview").innerHTML=html||"暂无制品";}
+
+    // 厂家管理
+    function renderFactoryButtons(){const list=projectList[currentIndex].products;const container=document.getElementById("factoryButtonContainer");container.innerHTML="";
+    if(list.length===0){document.getElementById("factoryPreview").innerText="请先添加制品";return;}document.getElementById("factoryPreview").innerText="点击对应制品填写厂家信息";
+    list.forEach(item=>{const btn=document.createElement("button");btn.className="save-btn";btn.style.margin="8px";btn.innerText=`${item.type} 厂家信息`;btn.onclick=()=>openFactoryModal(item.type);container.appendChild(btn);});}
+    function openFactoryModal(type){document.getElementById("factoryModalTitle").innerText=`${type} 厂家信息`;document.getElementById("mask").style.display="block";document.getElementById("factoryModal").style.display="block";
+    const data=projectList[currentIndex].factory[type]||{};document.getElementById("factoryName").value=data.name||"";document.getElementById("printTime").value=data.time||"";document.getElementById("printNum").value=data.num||"";document.getElementById("printPrice").value=data.price||"";document.getElementById("printRemark").value=data.remark||"";}
+    function saveFactoryData(){const type=document.getElementById("factoryModalTitle").innerText.split(" ")[0];projectList[currentIndex].factory[type]={name:document.getElementById("factoryName").value,time:document.getElementById("printTime").value,num:document.getElementById("printNum").value,price:document.getElementById("printPrice").value,remark:document.getElementById("printRemark").value};
+    localStorage.setItem("tongrenProjects",JSON.stringify(projectList));document.getElementById("mask").style.display="none";document.getElementById("factoryModal").style.display="none";alert("保存成功！");}
+
+    // 企划总览单
+    function openTotal(){
+        const p=projectList[currentIndex];
+        let html=`
+            <div class="total-card">
+                <h3>基础信息</h3>
+                <p>企划名称：${p.base.name}</p>
+                <p>主催CN：${p.base.sponsor}</p>
+                <p>作品CP：${p.base.cp}</p>
+            </div>
+            <div class="total-card">
+                <h3>画师信息</h3>
+                <p>预选画师：${p.artist.pick||'未填写'}</p>
+                <p>平台ID：${p.artist.id||'未填写'} | 约稿平台：${p.artist.platform||'未填写'}</p>
+                <p>绘制进度：${p.artist.progress||'未填写'} | 稿价：${p.artist.price||'未填写'}</p>
+            </div>
+            <div class="total-card">
+                <h3>美工信息</h3>
+                <p>预选美工：${p.designer.pick||'未填写'}</p>
+                <p>平台ID：${p.designer.id||'未填写'} | 约稿平台：${p.designer.platform||'未填写'}</p>
+                <p>制作进度：${p.designer.progress||'未填写'} | 稿价：${p.designer.price||'未填写'}</p>
+            </div>
+            <div class="total-card">
+                <h3>制品清单</h3>
+        `;
+        p.products.forEach(item=>{
+            html+=`<p>${item.type} | 工艺：${item.craft} | 状态：${item.status}</p>`;
+            const fac=p.factory[item.type]||{};
+            html+=`
+                <p style="padding-left:20px;color:#666;">厂家：${fac.name||'未填写'} | 下印时间：${fac.time||'未填写'}</p>
+                <p style="padding-left:20px;color:#666;">数量：${fac.num||'未填写'} | 报价：${fac.price||'未填写'} | 备注：${fac.remark||'未填写'}</p><br>
+            `;
+        });
+        html+=`</div>`;
+        document.getElementById("totalContent").innerHTML=html;
+        document.getElementById("menuPage").style.display="none";
+        document.getElementById("totalPage").style.display="block";
+    }
+
+    function loadAllData(){renderArtistPreview();renderDesignerPreview();renderProductPreview();}
+</script>
+</body>
+</html>
